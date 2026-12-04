@@ -79,8 +79,10 @@ npx wrangler secret put DASHSCOPE_API_KEY      # Singapore key, primary workspac
 - Already verified live from the build sandbox (2026-11-21), so no need to repeat: the Qwen submit/poll/result format,
   diarization output (`speaker_id`, times in ms), hotwords fixing a misheard name, and the chat endpoint + `qwen-plus`
   (`scripts/qwen-chat-probe.sh` re-checks the last one).
-- [ ] Still untested: run `scripts/qwen-probe.sh` (README, "Phase 0") on a short **mixed Indonesian/English clip with 2+ speakers**
-  and check language switching and speaker separation on the transcript page.
+- Also verified (2026-12-04, local end-to-end run against the real Qwen API, 54 s synthetic two-voice clip): mixed
+  Indonesian/English is transcribed well and glossary names come out right. Speaker separation can split one person into
+  two speakers: give both the same name to merge them.
+- [ ] Still untested: **real meeting audio** (room noise, people talking over each other).
 - [ ] **Short end-to-end:** upload a 2-3 minute m4a with two speakers. Expect: *Sending to Qwen…* → *Transcribing…* →
   *Ready* within a few minutes (the Cron job runs every 2 minutes). Open it: speakers separated, AI pass runs, names
   can be set, the DOCX opens in Word with `[hh:mm:ss] Name: text`.

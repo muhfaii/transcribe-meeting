@@ -2,7 +2,10 @@
 // Source: QwenCloud docs, plus live checks on 2026-11-21 (scripts/qwen-probe.sh and qwen-chat-probe.sh).
 // VERIFIED live: submit/poll/result format, diarization_enabled -> speaker_id, times in ms,
 //   parameters.vocabulary (instant hotwords) fixes a misheard name, chat endpoint + qwen-plus.
-// NOT verified: mixed-language behaviour, diarization beyond 2 h, effect of input.context (see below).
+// VERIFIED live 2026-12-04 (54 s synthetic 2-speaker clip, Indonesian/English mixed mid-sentence): words and
+//   code-switching transcribed almost perfectly, glossary names spelled right. Diarization found 3 speakers for 2
+//   voices (one voice split in two; merging by name fixes it) and once prefixed a sentence with "Rizky:".
+// NOT verified: real (non-synthetic) meeting audio, diarization beyond 2 h, effect of input.context (see below).
 
 export const QWEN_DEFAULT_BASE_URL = "https://ap-southeast-1.maas.qwencloudapi.com";
 export const QWEN_DEFAULT_MODEL = "qwen-audio-3.1-asr-flash-filetrans";
@@ -15,7 +18,7 @@ export const taskPath = (taskId: string) => `/api/v1/tasks/${encodeURIComponent(
 
 /** The docs mark diarization as mono-only, so only channel 0 is sent. */
 export const CHANNEL_IDS = [0];
-/** Accepted by the API (no error). Its effect on mixed-language audio is still untested. */
+/** Accepted by the API. With these hints, mixed Indonesian/English audio came out correctly (2026-12-04). */
 export const LANGUAGE_HINTS = ["id", "en", "zh"];
 
 // Context enhancement: latest 5 turns, <= 400 characters of text per turn (extra is silently cut).

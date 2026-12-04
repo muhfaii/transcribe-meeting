@@ -6,7 +6,8 @@ Runs entirely on Cloudflare's **Free plan** (Workers, R2, D1, Access); speech-to
 **Status: Phase 5 of 5 (deployment prep)** — upload, Qwen transcription with speaker diarization, transcript page,
 speaker rename/merge, DOCX, glossary and AI correction are built and tested locally against fakes.
 Not deployed yet (follow [DEPLOY.md](DEPLOY.md)). The Qwen request/result format, hotwords and the chat model were checked
-live; mixed-language audio and recordings over 2 hours have not been tested.
+live, and a full local end-to-end run (upload → Qwen → transcript page → AI correction → DOCX) passed on a short
+mixed Indonesian/English clip with two speakers. Real meeting audio and recordings over 2 hours have not been tested.
 See the plan: thin Worker, heavy browser (the Free plan allows 10 ms CPU per request).
 
 ## Local development
