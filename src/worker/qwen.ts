@@ -74,7 +74,9 @@ export async function chatComplete(env: Env, messages: { role: string; content: 
   const json = (await qwenFetch(
     env,
     "",
-    { method: "POST", body: JSON.stringify({ model: chatModel(env), messages, temperature: 0 }) },
+    // enable_thinking: false — Qwen3 models otherwise "think" first, which made a correction chunk take
+    // minutes instead of seconds without measurably better corrections. qwen-plus accepts it too.
+    { method: "POST", body: JSON.stringify({ model: chatModel(env), messages, temperature: 0, enable_thinking: false }) },
     url,
   )) as { choices?: { message?: { content?: string } }[] } | null;
   const content = json?.choices?.[0]?.message?.content;

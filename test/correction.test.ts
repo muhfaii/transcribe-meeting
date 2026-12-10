@@ -34,7 +34,7 @@ describe("buildCorrectionMessages", () => {
       items,
     });
     expect(system.role).toBe("system");
-    expect(system.content).toMatch(/never translate/);
+    expect(system.content).toMatch(/never translate/i);
     expect(user.content).toContain("Weekly sync with Budi");
     expect(user.content).toContain("- Kelyra (colleague)");
     expect(user.content).toContain("- Qwen");
@@ -95,5 +95,54 @@ describe("applyCorrections / countChanged", () => {
     expect(turns[1].text).toBe("b"); // not mutated
     expect(countChanged(turns, fixed)).toBe(1);
     expect(countChanged(turns, [])).toBe(0);
+  });
+});
+
+describe("acceptCorrection: guards from the 9 Dec meeting test", () => {
+  it("allows acronym joins, word merges, hyphens and sound-alike name fixes", () => {
+    expect(acceptCorrection("gladi ngajak meeting b p i, hah", "gladi ngajak meeting BPI, hah")).toBe(true);
+    expect(acceptCorrection("cari middle ware di tengahnya", "cari middleware di tengahnya")).toBe(true);
+    expect(acceptCorrection("narik dari database nya langsung", "narik dari database-nya langsung")).toBe(true);
+    expect(acceptCorrection("KMT tuh pakai Epicall, Roman pakai SAP", "KMT tuh pakai Epicor, Roman pakai SAP")).toBe(true);
+  });
+  it("rejects changed numbers", () => {
+    expect(acceptCorrection("totalnya 16.000.000 terus 20 unit", "totalnya 7 juta terus 20 unit")).toBe(false);
+    expect(acceptCorrection("budget Q3 sekitar 200 juta", "budget Q3 sekitar 250 juta")).toBe(false);
+    expect(acceptCorrection("budget 1.200 juta", "budget 1,200 juta")).toBe(true);
+  });
+  it("rejects Indonesian words turned into English", () => {
+    expect(acceptCorrection("ini bisnis prosesnya sama", "ini business prosesnya sama")).toBe(false);
+    expect(acceptCorrection("desainnya dipisahkan per departemen", "designnya dipisahkan per departemen")).toBe(false);
+  });
+  it("rejects dropped or invented words", () => {
+    expect(acceptCorrection("dari tiga. Tiga sampai ERP lah ya", "dari tiga ERP lah ya")).toBe(false);
+    expect(acceptCorrection("Can about delay? Apakah masalahnya di vendor", "Can you tell us about the delay? Apakah masalahnya di vendor")).toBe(false);
+  });
+});
+
+describe("parseCorrectionResponse: shifted replies", () => {
+  it("drops the whole chunk when a reply carries a neighbouring paragraph's text", () => {
+    const items = [
+      { i: 10, text: "coba coba nanti kita lihat dulu ya" },
+      { i: 11, text: "inya nih nanti itu kita." },
+      { i: 12, text: "Pak Indra sudah share b p i" },
+    ];
+    const shifted = JSON.stringify({ items: [
+      { i: 10, text: "coba coba nanti kita lihat dulu ya." },
+      { i: 11, text: "Coba nanti kita coba lihat dulu." },
+      { i: 12, text: "Pak Indra sudah share BPI" },
+    ] });
+    expect(parseCorrectionResponse(shifted, items)).toEqual([]);
+    const fine = JSON.stringify({ items: [{ i: 12, text: "Pak Indra sudah share BPI" }] });
+    expect(parseCorrectionResponse(fine, items)).toEqual([{ i: 12, text: "Pak Indra sudah share BPI" }]);
+  });
+});
+
+describe("acceptCorrection: single words", () => {
+  it("rejects a single dropped word (e.g. a negation) but allows merges and suffix fixes", () => {
+    expect(acceptCorrection("barang itu tidak bisa dikirim hari ini", "barang itu bisa dikirim hari ini")).toBe(false);
+    expect(acceptCorrection("ada ada data di gudang", "ada data di gudang")).toBe(false);
+    expect(acceptCorrection("mau diutara in ke manajemen", "mau diutarakan ke manajemen")).toBe(true);
+    expect(acceptCorrection("good receipt Good issue", "goods receipt. Goods issue")).toBe(true);
   });
 });
