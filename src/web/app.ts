@@ -3,6 +3,8 @@ import { api, uploadFile } from "./upload";
 import { leaveJob, showJob } from "./job";
 import { initGlossary, showGlossary } from "./glossary";
 import { ASR_CONTEXT_MAX_CHARS } from "../shared/qwen-config";
+import { buildCombinedDocx } from "./combine";
+import { saveBlob } from "./job";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -34,14 +36,88 @@ const STATUS_LABEL: Record<string, string> = {
   failed: "Failed",
 };
 
+// ---- combine: finished recordings ticked in order, kept across list refreshes ----
+let selected: string[] = [];
+const isFinished = (job: Job) => job.status === "transcribed" || job.status === "done";
+const combineBox = $("combine");
+const combineHint = $("combine-hint");
+const combineDownload = $<HTMLButtonElement>("combine-download");
+const combineClear = $<HTMLButtonElement>("combine-clear");
+const combineStatus = $("combine-status");
+let combining = false;
+
+function refreshCombine() {
+  combineDownload.disabled = combining || selected.length < 2;
+  combineDownload.textContent = selected.length >= 2 ? `Download combined DOCX (${selected.length})` : "Download combined DOCX";
+  combineClear.hidden = selected.length === 0;
+  combineHint.hidden = selected.length >= 2;
+}
+
+function pickCell(job: Job): HTMLTableCellElement {
+  const td = document.createElement("td");
+  td.className = "pick";
+  if (!isFinished(job)) return td;
+  const label = document.createElement("label");
+  const box = document.createElement("input");
+  box.type = "checkbox";
+  box.setAttribute("aria-label", `Combine "${job.title}"`);
+  const order = document.createElement("span");
+  order.className = "order";
+  const pos = selected.indexOf(job.id);
+  box.checked = pos >= 0;
+  order.textContent = pos >= 0 ? String(pos + 1) : "";
+  box.onchange = () => {
+    selected = box.checked ? [...selected, job.id] : selected.filter((id) => id !== job.id);
+    combineStatus.textContent = "";
+    void loadJobs(); // redraw the order numbers
+  };
+  label.append(box, order);
+  td.append(label);
+  return td;
+}
+
+combineClear.onclick = () => {
+  selected = [];
+  combineStatus.textContent = "";
+  void loadJobs();
+};
+
+combineDownload.onclick = async () => {
+  combining = true;
+  refreshCombine();
+  combineStatus.className = "muted";
+  combineStatus.textContent = `Building the document from ${selected.length} recordings…`;
+  try {
+    const { blob, fileName } = await buildCombinedDocx(
+      selected,
+      $<HTMLInputElement>("combine-title").value,
+      $<HTMLInputElement>("combine-original").checked,
+    );
+    saveBlob(blob, fileName);
+    combineStatus.textContent = `Downloaded ${fileName}.`;
+  } catch (err) {
+    combineStatus.className = "error";
+    combineStatus.textContent = `Could not build the combined DOCX: ${err instanceof Error ? err.message : "unknown error"}`;
+  } finally {
+    combining = false;
+    refreshCombine();
+  }
+};
+
 async function loadJobs() {
   const res = await fetch("/api/jobs");
   if (!res.ok) return;
   const { jobs } = (await res.json()) as { jobs: Job[] };
+  // Drop selections that were deleted or are no longer finished.
+  const finished = new Set(jobs.filter(isFinished).map((j) => j.id));
+  selected = selected.filter((id) => finished.has(id));
+  combineBox.hidden = finished.size < 2;
+  refreshCombine();
   tbody.replaceChildren();
   empty.hidden = jobs.length > 0;
   for (const job of jobs) {
     const tr = document.createElement("tr");
+    tr.append(pickCell(job));
     const cells = [
       job.title,
       fmtSize(job.size),

@@ -65,6 +65,12 @@ each speaker (saved per recording; two speakers with the same name are merged). 
 `[hh:mm:ss] Name: text` paragraphs locally, so the Worker does no heavy work.
 Logic lives in `src/shared/transcript.ts` (tested); the DOCX layout is in `src/web/docx.ts`.
 
+**Combine recordings into one DOCX** (e.g. a meeting recorded as session 1 and session 2): on the recordings list, tick
+two or more finished recordings in the order they should appear, then **Download combined DOCX**. Each recording gets its own
+heading, its own timestamps (starting at 00:00:00), its saved speaker names and its AI-corrected text
+(or the original, with **Use original text**). Speakers are numbered per recording, so name them on each recording's page
+to match people across sessions. Built entirely in the browser (`src/web/combine.ts`); the Worker is unchanged.
+
 ## Glossary and AI correction
 - **Glossary** (`#/glossary`): names and jargon shared by every recording. They are sent to the speech model as
   instant hotwords (`parameters.vocabulary`) and given to the AI correction as reference spellings.

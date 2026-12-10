@@ -14,6 +14,7 @@ import {
 import { countChanged, type SavedSegments } from "../shared/correction";
 import { buildDocument, docxFileName } from "./docx";
 import { runCorrection } from "./correct";
+import { formatDate } from "./combine";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const PREVIEW_TURNS = 40;
@@ -197,7 +198,7 @@ function render(job: Job, raw: QwenResult, savedNames: Record<string, string>, s
       const doc = buildDocument(
         {
           title: job.title,
-          date: new Date(job.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }),
+          date: formatDate(job.created_at),
           duration: durationMs ? formatDuration(durationMs) : undefined,
           speakers: [...new Set(speakers.map((s) => resolved[s.key]))],
         },
@@ -251,7 +252,7 @@ function renderPreview(turns: Turn[], names: Record<string, string>) {
     all.length > PREVIEW_TURNS ? `Showing the first ${PREVIEW_TURNS} of ${all.length} paragraphs. The DOCX has all of them.` : "";
 }
 
-function saveBlob(blob: Blob, name: string) {
+export function saveBlob(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;

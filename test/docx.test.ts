@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import JSZip from "jszip";
 import { Packer } from "docx";
-import { buildDocument, docxFileName } from "../src/web/docx";
+import { buildCombinedDocument, buildDocument, docxFileName } from "../src/web/docx";
 
 async function documentXml(turns: Parameters<typeof buildDocument>[1]) {
   const doc = buildDocument(
@@ -36,5 +36,25 @@ describe("docxFileName", () => {
     expect(docxFileName('a/b:c*"d"?.m4a')).toBe("abcd.m4a.docx");
     expect(docxFileName("   ")).toBe("transcript.docx");
     expect(docxFileName("会议 记录")).toBe("会议 记录.docx");
+  });
+});
+
+describe("buildCombinedDocument", () => {
+  it("writes one heading per recording, in order, with its own timestamps and names", async () => {
+    const doc = buildCombinedDocument({ title: "Meeting 9 Dec", details: "2 recordings  ·  1 h 1 min" }, [
+      { title: "Session 1", details: "57 min  ·  Speakers: Budi", turns: [{ startMs: 5000, endMs: 9000, name: "Budi", text: "Selamat siang." }] },
+      { title: "Session <2>", details: "4 min  ·  Speakers: Siti", turns: [{ startMs: 0, endMs: 2000, name: "Siti", text: "Lanjut." }] },
+      { title: "Session 3", details: "", turns: [] },
+    ]);
+    const zip = await JSZip.loadAsync(await Packer.toBuffer(doc));
+    const xml = await zip.file("word/document.xml")!.async("string");
+    const order = ["Meeting 9 Dec", "Session 1", "[00:00:05] ", "Selamat siang.", "Session &lt;2&gt;", "[00:00:00] ", "Siti: ", "Lanjut.", "Session 3", "No speech was detected."];
+    let at = 0;
+    for (const text of order) {
+      const i = xml.indexOf(text, at);
+      expect(i, text).toBeGreaterThanOrEqual(0);
+      at = i + text.length;
+    }
+    expect(xml.match(/w:val="Heading1"/g)).toHaveLength(3);
   });
 });

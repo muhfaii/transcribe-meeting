@@ -51,10 +51,28 @@
 
       <h2>Recordings</h2>
       <table id="jobs">
-        <thead><tr><th>Title</th><th>Size</th><th>Status</th><th>Created</th><th></th></tr></thead>
+        <thead><tr><th class="pick" title="Tick recordings to combine"></th><th>Title</th><th>Size</th><th>Status</th><th>Created</th><th></th></tr></thead>
         <tbody></tbody>
       </table>
       <p id="empty" hidden>No recordings yet.</p>
+
+      <section id="combine" hidden>
+        <h3>Combine into one DOCX</h3>
+        <p id="combine-hint" class="muted">Tick two or more finished recordings, in the order they should appear (e.g. session 1, then session 2).</p>
+        <div class="row">
+          <label>Document title
+            <input id="combine-title" type="text" maxlength="200" placeholder="Weekly sync (combined)" />
+          </label>
+          <label class="check">
+            <input id="combine-original" type="checkbox" /> Use original text (skip AI corrections)
+          </label>
+        </div>
+        <div class="row-actions">
+          <button id="combine-download" type="button" disabled>Download combined DOCX</button>
+          <button id="combine-clear" type="button" class="secondary" hidden>Clear selection</button>
+        </div>
+        <p id="combine-status" class="muted" role="status"></p>
+      </section>
     </div>
 
     <section id="view-glossary" hidden>
